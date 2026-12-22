@@ -1,0 +1,27 @@
+{
+    "name": "PySpark cluster",
+    "dockerComposeFile": ["./docker-compose.yaml"],
+    "service": "spark-master",
+    "workspaceFolder": "/home/jovyan/code",
+    "overrideCommand": false,
+    "forwardPorts": [8080, 4040, 8888],
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "terminal.integrated.profiles.linux": {
+                    "bash": {
+                        "path": "/bin/bash"
+                    }
+                },
+                "terminal.integrated.defaultProfile.linux": "bash",
+                "python.defaultInterpreterPath": "/opt/conda/envs/vscode_pyspark/bin/python",
+                "python.linting.enabled": true,
+                "python.linting.pylintEnabled": true
+            },
+            "extensions": [
+                "ms-python.python",
+                "ms-toolsai.jupyter"
+            ]
+        }
+    }
+}

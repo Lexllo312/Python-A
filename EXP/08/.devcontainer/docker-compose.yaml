@@ -1,0 +1,86 @@
+networks:
+  sparknet:
+    name: sparknet
+    driver: bridge
+
+services:
+  spark-master:
+    image: exp08-pyspark:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: root
+    container_name: spark-master
+    hostname: spark-master
+    environment:
+      - SPARK_MASTER_HOST=spark-master
+    ports:
+      - "8888:8888" # Jupyter Notebook
+      - "7077:7077" # Spark Master
+      - "8080:8080" # Spark Master Web UI
+      - "4040:4040" # Spark Application UI
+    volumes:
+      - ..:/home/jovyan/code
+    networks:
+      - sparknet
+    command: >
+      bash -c "/usr/local/spark/sbin/start-master.sh &&
+      start.sh jupyter notebook --ServerApp.token='' --ServerApp.disable_check_xsrf=true --ServerApp.allow_origin='*' --ServerApp.ip='0.0.0.0'"
+
+  spark-worker-1:
+    image: exp08-pyspark:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: root
+    container_name: spark-worker-1
+    hostname: spark-worker-1
+    depends_on:
+      - spark-master
+    ports:
+      - "8081:8081" # Spark Worker 1 Web UI
+    networks:
+      - sparknet
+    environment:
+      - SPARK_MASTER=spark://spark-master:7077
+      - SPARK_WORKER_WEBUI_PORT=8081
+      - SPARK_NO_DAEMONIZE=1
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=2G
+    volumes:
+      - ..:/home/jovyan/code
+    command: start.sh /usr/local/spark/sbin/start-worker.sh spark://spark-master:7077
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081 > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  spark-worker-2:
+    image: exp08-pyspark:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    user: root
+    container_name: spark-worker-2
+    hostname: spark-worker-2
+    depends_on:
+      - spark-master
+    ports:
+      - "8082:8082" # Spark Worker 2 Web UI
+    networks:
+      - sparknet
+    environment:
+      - SPARK_MASTER=spark://spark-master:7077
+      - SPARK_WORKER_WEBUI_PORT=8082
+      - SPARK_NO_DAEMONIZE=1
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=2G
+    volumes:
+      - ..:/home/jovyan/code
+    command: start.sh /usr/local/spark/sbin/start-worker.sh spark://spark-master:7077
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082 > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
